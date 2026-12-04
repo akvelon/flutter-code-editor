@@ -1,9 +1,9 @@
+import 'package:equatable/equatable.dart';
 import 'package:flutter/services.dart';
 
 import '../code/code.dart';
-import '../util/value_equality.dart';
 
-class CodeHistoryRecord with ValueEquality {
+class CodeHistoryRecord with Equatable {
   final Code code;
   final TextSelection selection;
 

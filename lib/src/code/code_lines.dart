@@ -2,13 +2,13 @@ import 'dart:ui';
 
 import 'package:characters/characters.dart';
 import 'package:collection/collection.dart';
+import 'package:equatable/equatable.dart';
 import 'package:meta/meta.dart';
 
-import '../util/value_equality.dart';
 import 'code_line.dart';
 
 @immutable
-class CodeLines with ValueEquality {
+class CodeLines with Equatable {
   final List<CodeLine> lines;
 
   const CodeLines(this.lines);

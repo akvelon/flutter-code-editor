@@ -1,7 +1,8 @@
-import '../util/inclusive_range.dart';
-import '../util/value_equality.dart';
+import 'package:equatable/equatable.dart';
 
-class NamedSection extends InclusiveRange with ValueEquality {
+import '../util/inclusive_range.dart';
+
+class NamedSection extends InclusiveRange with Equatable {
   /// Zero-based index of the line with the starting tag.
   final int firstLine;
 

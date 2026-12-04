@@ -1,7 +1,8 @@
-import '../code/text_range.dart';
-import '../util/value_equality.dart';
+import 'package:equatable/equatable.dart';
 
-class HiddenRange extends NormalizedTextRange with ValueEquality {
+import '../code/text_range.dart';
+
+class HiddenRange extends NormalizedTextRange with Equatable {
   final int firstLine;
   final int lastLine;
 

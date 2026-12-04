@@ -1,7 +1,8 @@
-import '../util/value_equality.dart';
+import 'package:equatable/equatable.dart';
+
 import 'line_numbering_breakpoint.dart';
 
-class HiddenLineRanges with ValueEquality {
+class HiddenLineRanges with Equatable {
   final List<LineNumberingBreakpoint> breakpoints;
   final int fullLineCount;
 

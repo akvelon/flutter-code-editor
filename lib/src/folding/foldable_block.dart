@@ -1,10 +1,11 @@
 import 'dart:math';
 
+import 'package:equatable/equatable.dart';
+
 import '../util/inclusive_range.dart';
-import '../util/value_equality.dart';
 import 'foldable_block_type.dart';
 
-class FoldableBlock extends InclusiveRange with ValueEquality {
+class FoldableBlock extends InclusiveRange with Equatable {
   final int firstLine;
   final int lastLine;
   final FoldableBlockType type;
