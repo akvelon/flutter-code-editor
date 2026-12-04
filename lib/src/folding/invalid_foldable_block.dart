@@ -1,13 +1,12 @@
-import 'package:equatable/equatable.dart';
-
 import '../analyzer/models/issue.dart';
 import '../analyzer/models/issue_type.dart';
+import '../util/value_equality.dart';
 import 'foldable_block.dart';
 import 'foldable_block_type.dart';
 
 /// Anything that failed to be a [FoldableBlock] due to missing
 /// the opposite pair character.
-class InvalidFoldableBlock with EquatableMixin {
+class InvalidFoldableBlock with ValueEquality {
   final int? startLine;
   final int? endLine;
   final Issue issue;
