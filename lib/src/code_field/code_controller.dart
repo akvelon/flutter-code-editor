@@ -173,8 +173,6 @@ class CodeController extends TextEditingController {
     _code = _createCode(text ?? '');
     fullText = text ?? '';
 
-    debugPrint('CodeController initialized with text:\n$text');
-
     addListener(_scheduleAnalysis);
     addListener(_updateSearchResult);
     _searchSettingsController.addListener(_updateSearchResult);
@@ -462,33 +460,22 @@ class CodeController extends TextEditingController {
 
   @override
   set value(TextEditingValue newValue) {
-    final hadActiveCompositionInOldValue = hasActiveComposition;
+    if (newValue == value) {
+      return;
+    }
+
     final hasTextChanged = newValue.text != super.value.text;
     final hasSelectionChanged = newValue.selection != super.value.selection;
-    final hasComposingChanged = newValue.composing != super.value.composing;
-    final hasActiveComposingInNewValue =
+    final wasComposing = hasActiveComposition;
+    final isComposing =
         newValue.composing.isValid && !newValue.composing.isCollapsed;
+    final isCompositionEdit = wasComposing || isComposing;
 
-    if (!hasTextChanged && !hasSelectionChanged && !hasComposingChanged) {
-      return;
+    if (isComposing && !wasComposing) {
+      historyController.beginComposition();
     }
 
-    if (hasActiveComposingInNewValue || hadActiveCompositionInOldValue) {
-      if (readOnly && hasTextChanged) {
-        return;
-      }
-
-      // During IME composition, preserve platform-provided editing state
-      // and avoid applying editor transforms that may break composition commit.
-      // Keep internal code state in sync so highlighted rendering doesn't drift.
-      if (hasTextChanged) {
-        _updateCodeIfChanged(newValue.text);
-      }
-      super.value = newValue;
-      return;
-    }
-
-    if (hasTextChanged) {
+    if (hasTextChanged && !isCompositionEdit) {
       final loc = _insertedLoc(text, newValue.text);
 
       if (loc != null) {
@@ -508,7 +495,9 @@ class CodeController extends TextEditingController {
       if (_isTabReplacementEnabled) {
         newValue = newValue.tabsToSpaces(params.tabSpaces);
       }
+    }
 
+    if (hasTextChanged) {
       final editResult = _getEditResultNotBreakingReadOnly(newValue);
 
       if (editResult == null) {
@@ -531,10 +520,21 @@ class CodeController extends TextEditingController {
           );
         }
       }
+    }
 
-      // Uncomment this to see the hidden text in the console
-      // as you change the visible text.
-      //print('\n\n${_code.text}');
+    if (isCompositionEdit) {
+      // Chrome can resend a marked range on the original text after an edit
+      // was rejected. Only editable characters may stay marked.
+      if (!newValue.composing.isCollapsed &&
+          (!newValue.isComposingRangeValid ||
+              _isReadOnlyComposingRange(newValue.composing))) {
+        newValue = newValue.copyWith(composing: TextRange.empty);
+      }
+      if (newValue.composing.isCollapsed) {
+        historyController.endComposition(_code, newValue.selection);
+      }
+      super.value = newValue;
+      return;
     }
 
     historyController.beforeCodeControllerValueChanged(
@@ -808,12 +808,36 @@ class CodeController extends TextEditingController {
 
   Code get code => _code;
 
+  bool _isReadOnlyComposingRange(TextRange range) {
+    // Map the first and last marked characters, skipping hidden text at
+    // either boundary. The platform's end offset is exclusive.
+    final hidden = _code.hiddenRanges;
+    return readOnly ||
+        _code.isReadOnlySelected(
+          TextRange(
+            start: hidden.recoverPosition(
+              range.start,
+              placeHiddenRanges: TextAffinity.upstream,
+            ),
+            end: hidden.recoverPosition(
+              range.end - 1,
+              placeHiddenRanges: TextAffinity.upstream,
+            ),
+          ),
+        );
+  }
+
   CodeEditResult? _getEditResultNotBreakingReadOnly(TextEditingValue newValue) {
     if (readOnly) {
       return null;
     }
 
-    final editResult = _code.getEditResult(value.selection, newValue);
+    // The IME replaces its marked text even when the caret is at the end.
+    final replaced = value.composing;
+    final oldSelection = hasActiveComposition && value.isComposingRangeValid
+        ? TextSelection(baseOffset: replaced.start, extentOffset: replaced.end)
+        : value.selection;
+    final editResult = _code.getEditResult(oldSelection, newValue);
     if (!_code.isReadOnlyInLineRange(editResult.linesChanged)) {
       return editResult;
     }
