@@ -35,7 +35,6 @@ void main() {
     controller.value = const TextEditingValue(
       text: '} 你',
       selection: TextSelection.collapsed(offset: 3),
-      composing: TextRange.empty,
     );
 
     expect(controller.text, '} 你');

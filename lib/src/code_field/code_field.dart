@@ -101,7 +101,6 @@ final _shortcuts = <ShortcutActivator, Intent>{
     LogicalKeyboardKey.keyF,
     meta: true,
   ): const SearchIntent(),
-
 };
 
 class CodeField extends StatefulWidget {

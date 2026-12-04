@@ -541,7 +541,10 @@ class Code {
     );
   }
 
-  static TextSelection _clampSelection(TextSelection selection, int textLength) {
+  static TextSelection _clampSelection(
+    TextSelection selection,
+    int textLength,
+  ) {
     int clampOffset(int offset) {
       if (offset < 0) {
         return 0;
