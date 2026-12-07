@@ -64,7 +64,7 @@ class CodeController extends TextEditingController {
   }
 
   AnalysisResult analysisResult;
-  String _lastAnalyzedText = '';
+  var _lastAnalyzedText = '';
   Timer? _debounce;
 
   final AbstractNamedSectionParser? namedSectionParser;
@@ -85,7 +85,7 @@ class CodeController extends TextEditingController {
   final bool _isTabReplacementEnabled;
 
   /* Computed members */
-  String _languageId = '';
+  var _languageId = '';
 
   ///Contains names of named sections, those will be visible for user.
   ///If it is not empty, all another code except specified will be hidden.
@@ -125,7 +125,7 @@ class CodeController extends TextEditingController {
   @visibleForTesting
   TextSpan? lastTextSpan;
 
-  bool _disposed = false;
+  var _disposed = false;
 
   late final actions = <Type, Action<Intent>>{
     CommentUncommentIntent: CommentUncommentAction(controller: this),
@@ -317,11 +317,20 @@ class CodeController extends TextEditingController {
   }
 
   KeyEventResult onKey(KeyEvent event) {
+    if (hasActiveComposition) {
+      return KeyEventResult.ignored;
+    }
+
     if (event is KeyDownEvent || event is KeyRepeatEvent) {
       return _onKeyDownRepeat(event);
     }
 
     return KeyEventResult.ignored; // The framework will handle.
+  }
+
+  bool get hasActiveComposition {
+    final composing = value.composing;
+    return composing.isValid && !composing.isCollapsed;
   }
 
   KeyEventResult _onKeyDownRepeat(KeyEvent event) {
@@ -345,6 +354,10 @@ class CodeController extends TextEditingController {
   }
 
   void onEnterKeyAction() {
+    if (hasActiveComposition) {
+      return;
+    }
+
     if (popupController.shouldShow) {
       insertSelectedWord();
       return;
@@ -368,6 +381,10 @@ class CodeController extends TextEditingController {
   }
 
   void onTabKeyAction() {
+    if (hasActiveComposition) {
+      return;
+    }
+
     if (popupController.shouldShow) {
       insertSelectedWord();
       return;
@@ -443,14 +460,22 @@ class CodeController extends TextEditingController {
 
   @override
   set value(TextEditingValue newValue) {
-    final hasTextChanged = newValue.text != super.value.text;
-    final hasSelectionChanged = newValue.selection != super.value.selection;
-
-    if (!hasTextChanged && !hasSelectionChanged) {
+    if (newValue == value) {
       return;
     }
 
-    if (hasTextChanged) {
+    final hasTextChanged = newValue.text != super.value.text;
+    final hasSelectionChanged = newValue.selection != super.value.selection;
+    final wasComposing = hasActiveComposition;
+    final isComposing =
+        newValue.composing.isValid && !newValue.composing.isCollapsed;
+    final isCompositionEdit = wasComposing || isComposing;
+
+    if (isComposing && !wasComposing) {
+      historyController.beginComposition();
+    }
+
+    if (hasTextChanged && !isCompositionEdit) {
       final loc = _insertedLoc(text, newValue.text);
 
       if (loc != null) {
@@ -470,7 +495,9 @@ class CodeController extends TextEditingController {
       if (_isTabReplacementEnabled) {
         newValue = newValue.tabsToSpaces(params.tabSpaces);
       }
+    }
 
+    if (hasTextChanged) {
       final editResult = _getEditResultNotBreakingReadOnly(newValue);
 
       if (editResult == null) {
@@ -493,10 +520,21 @@ class CodeController extends TextEditingController {
           );
         }
       }
+    }
 
-      // Uncomment this to see the hidden text in the console
-      // as you change the visible text.
-      //print('\n\n${_code.text}');
+    if (isCompositionEdit) {
+      // Chrome can resend a marked range on the original text after an edit
+      // was rejected. Only editable characters may stay marked.
+      if (!newValue.composing.isCollapsed &&
+          (!newValue.isComposingRangeValid ||
+              _isReadOnlyComposingRange(newValue.composing))) {
+        newValue = newValue.copyWith(composing: TextRange.empty);
+      }
+      if (newValue.composing.isCollapsed) {
+        historyController.endComposition(_code, newValue.selection);
+      }
+      super.value = newValue;
+      return;
     }
 
     historyController.beforeCodeControllerValueChanged(
@@ -770,12 +808,36 @@ class CodeController extends TextEditingController {
 
   Code get code => _code;
 
+  bool _isReadOnlyComposingRange(TextRange range) {
+    // Map the first and last marked characters, skipping hidden text at
+    // either boundary. The platform's end offset is exclusive.
+    final hidden = _code.hiddenRanges;
+    return readOnly ||
+        _code.isReadOnlySelected(
+          TextRange(
+            start: hidden.recoverPosition(
+              range.start,
+              placeHiddenRanges: TextAffinity.upstream,
+            ),
+            end: hidden.recoverPosition(
+              range.end - 1,
+              placeHiddenRanges: TextAffinity.upstream,
+            ),
+          ),
+        );
+  }
+
   CodeEditResult? _getEditResultNotBreakingReadOnly(TextEditingValue newValue) {
     if (readOnly) {
       return null;
     }
 
-    final editResult = _code.getEditResult(value.selection, newValue);
+    // The IME replaces its marked text even when the caret is at the end.
+    final replaced = value.composing;
+    final oldSelection = hasActiveComposition && value.isComposingRangeValid
+        ? TextSelection(baseOffset: replaced.start, extentOffset: replaced.end)
+        : value.selection;
+    final editResult = _code.getEditResult(oldSelection, newValue);
     if (!_code.isReadOnlyInLineRange(editResult.linesChanged)) {
       return editResult;
     }
@@ -917,6 +979,17 @@ class CodeController extends TextEditingController {
     TextStyle? style,
     bool? withComposing,
   }) {
+    // IME composition (e.g. pinyin) depends on composing-aware rendering.
+    // When composing is active, delegate to Flutter's default implementation
+    // so the composing range is preserved and rendered correctly.
+    if (hasActiveComposition) {
+      return super.buildTextSpan(
+        context: context,
+        style: style,
+        withComposing: withComposing ?? true,
+      );
+    }
+
     final spanBeforeSearch = _createTextSpan(
       context: context,
       style: style,
