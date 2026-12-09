@@ -1,8 +1,8 @@
 import 'dart:math';
 
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart';
 import 'package:highlight/highlight_core.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../src/highlight/result.dart';
 import '../code_field/text_editing_value.dart';

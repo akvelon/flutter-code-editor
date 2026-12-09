@@ -1,5 +1,17 @@
 ## Unreleased
 
+- **Breaking change.** The editor now imports the standalone
+  [`material_ui`](https://pub.dev/packages/material_ui) and
+  [`cupertino_ui`](https://pub.dev/packages/cupertino_ui) packages instead of
+  `package:flutter/material.dart` and `package:flutter/cupertino.dart`, which
+  Flutter deprecated after 3.47 (fixes #321). `material_ui` is a separate copy of
+  the Material library, so in an app built on it the editor's `TextField` looked
+  for the old `Material` ancestor and failed with "No Material widget found".
+  Requires Dart `>=3.13.0` and Flutter `>=3.47.0`.
+- Deprecation fixes with no behaviour change: `Color.alpha/red/green/blue` →
+  `a/r/g/b`, `withOpacity` → `withValues(alpha:)`, `ColorScheme.onBackground` →
+  `onSurface`; the two `FoldableBlock` switches list every enum value (Dart 3
+  requires exhaustive switch statements).
 - **Breaking change.** The editor now requires `equatable: ^2.1.0`.
   Models that previously used `EquatableMixin`, including `FoldableBlock`,
   `InvalidFoldableBlock`, and `NamedSection`, now use `Equatable` directly.
