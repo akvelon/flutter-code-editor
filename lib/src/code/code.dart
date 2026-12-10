@@ -4,7 +4,6 @@ import 'package:collection/collection.dart';
 import 'package:highlight/highlight_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../src/highlight/result.dart';
 import '../code_field/text_editing_value.dart';
 import '../folding/foldable_block.dart';
 import '../folding/foldable_block_matcher.dart';
@@ -15,6 +14,7 @@ import '../hidden_ranges/hidden_line_ranges_builder.dart';
 import '../hidden_ranges/hidden_range.dart';
 import '../hidden_ranges/hidden_ranges.dart';
 import '../hidden_ranges/hidden_ranges_builder.dart';
+import '../highlight/result.dart';
 import '../named_sections/named_section.dart';
 import '../named_sections/parsers/abstract.dart';
 import '../service_comment_filter/service_comment_filter.dart';
@@ -184,7 +184,7 @@ class Code {
   static void _makeCodeReadonly({
     required List<CodeLine> lines,
   }) {
-    for (int i = 0; i < lines.length; i++) {
+    for (var i = 0; i < lines.length; i++) {
       lines[i] = lines[i].copyWith(isReadOnly: true);
     }
   }
@@ -424,7 +424,6 @@ class Code {
   Code foldedAt(int line) {
     final block = _getFoldableBlockByStartLine(line);
     if (block == null || foldedBlocks.contains(block)) {
-      // ignore: avoid_returning_this
       return this;
     }
 
@@ -443,7 +442,6 @@ class Code {
   Code unfoldedAt(int line) {
     final block = _getFoldableBlockByStartLine(line);
     if (block == null || !foldedBlocks.contains(block)) {
-      // ignore: avoid_returning_this
       return this;
     }
 

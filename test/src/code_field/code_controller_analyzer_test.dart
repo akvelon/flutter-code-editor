@@ -8,23 +8,22 @@ class TestAnalyzer extends Mock implements AbstractAnalyzer {}
 
 void main() {
   group('CodeController.analyzer', () {
-    TestAnalyzer testAnalyzer = TestAnalyzer();
+    var testAnalyzer = TestAnalyzer();
 
     setUp(() {
       testAnalyzer = TestAnalyzer();
 
       registerFallbackValue(Code.empty);
-      // ignore: discarded_futures
       when(() => testAnalyzer.analyze(any())).thenAnswer(
         (_) async => const AnalysisResult(issues: []),
       );
     });
 
-    test('Initialize', () async {
+    test('Initialize', () {
       final languages = [null, java];
       final analyzers = [testAnalyzer, testAnalyzer];
 
-      for (int i = 0; i < languages.length; i++) {
+      for (var i = 0; i < languages.length; i++) {
         final controller =
             CodeController(language: languages[i], analyzer: analyzers[i]);
 
@@ -38,7 +37,7 @@ void main() {
       expect(controller.analyzer.runtimeType, DefaultLocalAnalyzer);
     });
 
-    test('Change with set analyzer', () async {
+    test('Change with set analyzer', () {
       final languages = [null, java];
 
       for (final language in languages) {
@@ -51,7 +50,7 @@ void main() {
       }
     });
 
-    test('Change with setLanguage', () async {
+    test('Change with setLanguage', () {
       final languages = [null, java];
       final changedLanguage = python;
 

@@ -4,7 +4,7 @@ import 'package:highlight/highlight.dart';
 import 'package:highlight/languages/java.dart';
 import 'package:material_ui/material_ui.dart';
 
-FocusNode focusNode = FocusNode();
+var focusNode = FocusNode();
 
 /// Passed controller will be disposed with the widget.
 MaterialApp createApp(CodeController controller, FocusNode focusNode) {
