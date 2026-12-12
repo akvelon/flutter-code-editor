@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Allows `equatable` 3.x (`>=2.1.0 <4.0.0`). The editor's models already use
+  `with Equatable` instead of the removed `EquatableMixin`; the test suite passes
+  on both 2.1.0 and 3.0.0.
 - **Breaking change.** The editor now imports the standalone
   [`material_ui`](https://pub.dev/packages/material_ui) and
   [`cupertino_ui`](https://pub.dev/packages/cupertino_ui) packages instead of
