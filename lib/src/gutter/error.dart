@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 import '../analyzer/models/issue.dart';
@@ -27,7 +27,7 @@ class GutterErrorWidget extends StatefulWidget {
 
 class _GutterErrorWidgetState extends State<GutterErrorWidget> {
   OverlayEntry? _entry;
-  bool _mouseEnteredPopup = false;
+  var _mouseEnteredPopup = false;
 
   @override
   Widget build(BuildContext context) {

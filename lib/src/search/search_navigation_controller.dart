@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../code_field/code_controller.dart';
 import '../folding/foldable_block.dart';
@@ -28,7 +28,7 @@ class SearchNavigationController extends ValueNotifier<SearchNavigationState> {
 
   SearchResult _lastFullSearchResult = SearchResult.empty;
   String _lastText;
-  bool _wasEdited = false;
+  var _wasEdited = false;
 
   FocusNode? codeFieldFocusNode;
 

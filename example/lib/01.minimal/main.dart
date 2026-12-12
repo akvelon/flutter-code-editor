@@ -1,10 +1,10 @@
 // This is the minimal example.
 // It uses CodeController with an ordinary TextField.
 
-import 'package:flutter/material.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart';
 import 'package:flutter_highlight/themes/monokai-sublime.dart';
 import 'package:highlight/languages/java.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../common/snippets.dart';
 

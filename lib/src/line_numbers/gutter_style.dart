@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class GutterStyle {
   /// Width of the line number column.
@@ -54,7 +54,7 @@ class GutterStyle {
   ///
   /// Use this instead of all-`false` because new elements can be added
   /// to the gutter in the future versions.
-  static const GutterStyle none = GutterStyle(
+  static const none = GutterStyle(
     showErrors: false,
     showFoldingHandles: false,
     showLineNumbers: false,

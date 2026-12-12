@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DropdownSelector<T> extends StatelessWidget {
   final IconData icon;
+  // ignore: unsafe_variance
   final ValueChanged<T> onChanged;
   final T value;
   final Iterable<T> values;
+  // ignore: unsafe_variance
   final String Function(T item)? itemToString;
 
   const DropdownSelector({

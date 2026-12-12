@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../common/snippets.dart';
 import '../common/themes.dart';
@@ -27,9 +27,9 @@ class _HomeScreenState extends State<HomeScreen> {
   String _theme = _defaultTheme;
   AbstractAnalyzer _analyzer = _defaultAnalyzer;
 
-  bool _showNumbers = true;
-  bool _showErrors = true;
-  bool _showFoldingHandles = true;
+  var _showNumbers = true;
+  var _showErrors = true;
+  var _showFoldingHandles = true;
 
   final _codeFieldFocusNode = FocusNode();
   late final _codeController = CodeController(
