@@ -1,3 +1,10 @@
+## Unreleased
+
+- **Breaking change.** The editor now requires `equatable: ^2.1.0`.
+  Models that previously used `EquatableMixin`, including `FoldableBlock`,
+  `InvalidFoldableBlock`, and `NamedSection`, now use `Equatable` directly.
+  Use `Equatable` in type annotations, casts, and type checks for these models.
+
 ## 0.3.5
 
 - Fixed line numbers not aligning with lines (https://github.com/akvelon/flutter-code-editor/pull/307)
