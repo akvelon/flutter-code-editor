@@ -1,5 +1,5 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../common/create_app.dart';
@@ -112,6 +112,68 @@ void main() {
         expect(controller.text, example.visibleTextAfter, reason: example.name);
       }
     });
+
+    for (final shift in [false, true]) {
+      final shortcut = shift ? 'Shift+Tab' : 'Tab';
+      testWidgets('$shortcut stays available to the IME until commit',
+          (wt) async {
+        final controller = createController('');
+        final focus = FocusNode();
+        addTearDown(focus.dispose);
+        await wt.pumpWidget(
+          MaterialApp(
+            home: Column(
+              children: [
+                Expanded(
+                  child: TestApp(controller: controller, focusNode: focus),
+                ),
+                const Focus(child: Text('Next')),
+              ],
+            ),
+          ),
+        );
+        focus.requestFocus();
+        await wt.pump();
+
+        Future<bool> pressTab() async {
+          if (shift) {
+            await wt.sendKeyDownEvent(LogicalKeyboardKey.shift);
+          }
+          final handled = await wt.sendKeyEvent(LogicalKeyboardKey.tab);
+          if (shift) {
+            await wt.sendKeyUpEvent(LogicalKeyboardKey.shift);
+          }
+          return handled;
+        }
+
+        const marked = TextEditingValue(
+          text: '  ni',
+          selection: TextSelection.collapsed(offset: 4),
+          composing: TextRange(start: 2, end: 4),
+        );
+        wt.testTextInput.updateEditingValue(marked);
+        expect(controller.value, marked);
+        // A key can arrive both before and after the field rebuilds.
+        for (var i = 0; i < 2; i++) {
+          final handled = await pressTab();
+          await wt.pump();
+          expect(controller.value, marked);
+          expect(focus.hasPrimaryFocus, isTrue);
+          expect(handled, isFalse);
+        }
+
+        wt.testTextInput.updateEditingValue(
+          const TextEditingValue(
+            text: '  你',
+            selection: TextSelection.collapsed(offset: 3),
+          ),
+        );
+        expect(await pressTab(), isTrue);
+        await wt.pump();
+        expect(controller.text, shift ? '你' : '  你  ');
+        expect(focus.hasPrimaryFocus, isTrue);
+      });
+    }
 
     test('IME composition bypasses popup arrow key handling', () {
       final controller = createController('');

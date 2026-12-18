@@ -42,61 +42,141 @@ void main() {
     controller.dispose();
   });
 
-  testWidgets(
-      'Backspace or delete at a folded block collapse point '
-      '=> Do nothing.', (wt) async {
-    final examples = [
-      //
-      const _Example(
-        'Backspace after newline after folded block',
-        initialFullText: 'int main(){\n}\n',
-        //                                \
-        initialSelection: TextSelection.collapsed(offset: 12),
-        foldedBlocks: [0],
-        finalVisibleText: 'int main(){\n',
-        key: LogicalKeyboardKey.backspace,
-      ),
+  const block = 'void f() {\n  keep();\n}\n';
+  const folded = 'void f() {\n';
+  const source = '${block}word';
+  const visible = '${folded}word';
+  const newline = folded.length - 1;
+  const acrossFold = TextRange(start: newline, end: visible.length);
 
-      const _Example(
-        'Delete at the collapsed position of a folded block',
-        initialFullText: 'int main(){\n}\n',
-        //                           \
-        initialSelection: TextSelection.collapsed(offset: 11),
-        foldedBlocks: [0],
-        finalVisibleText: 'int main(){\n',
-        key: LogicalKeyboardKey.delete,
-      ),
-    ];
+  for (final key in [LogicalKeyboardKey.backspace, LogicalKeyboardKey.delete]) {
+    final backspace = key == LogicalKeyboardKey.backspace;
+    final caret = backspace ? folded.length : newline;
+    final compositions = {
+      'no composition': TextRange.empty,
+      'adjacent composition': backspace
+          ? TextRange(start: caret, end: visible.length)
+          : TextRange(start: caret - 1, end: caret),
+      'composition including the newline': acrossFold,
+    };
 
-    for (final example in examples) {
-      final controller = await pumpController(wt, example.initialFullText);
-      // ignore: prefer_foreach
-      for (final foldingLineIndex in example.foldedBlocks) {
-        controller.foldAt(foldingLineIndex);
+    for (final entry in compositions.entries) {
+      for (final platformEdit in [false, true]) {
+        final via = platformEdit ? 'platform update' : 'key event';
+        testWidgets(
+          '${key.keyLabel} at a fold via $via, ${entry.key}',
+          (wt) async {
+            final controller = await pumpController(wt, source);
+            controller.foldAt(0);
+            await wt.pump();
+            final before = TextEditingValue(
+              text: visible,
+              selection: TextSelection.collapsed(offset: caret),
+              composing: entry.value,
+            );
+            wt.testTextInput.updateEditingValue(before);
+            await wt.pump();
+            expect(controller.value, before);
+            final folds = controller.code.foldedBlocks;
+            expect(folds, hasLength(1));
+
+            if (platformEdit) {
+              wt.testTextInput.updateEditingValue(
+                TextEditingValue(
+                  text: before.text.replaceRange(newline, newline + 1, ''),
+                  selection: const TextSelection.collapsed(offset: newline),
+                ),
+              );
+            } else {
+              await wt.sendKeyEvent(key);
+            }
+            await wt.pump();
+
+            expect(controller.fullText, source);
+            expect(controller.text, before.text);
+            expect(controller.code.foldedBlocks, folds);
+          },
+        );
       }
-
-      controller.selection = example.initialSelection;
-      await wt.sendKeyEvent(example.key);
-
-      expect(controller.value.text, example.finalVisibleText);
     }
-  });
-}
+  }
 
-class _Example {
-  final String name;
-  final String initialFullText;
-  final TextSelection initialSelection;
-  final List<int> foldedBlocks;
-  final String finalVisibleText;
-  final LogicalKeyboardKey key;
+  for (final atEnd in [false, true]) {
+    final side = atEnd ? 'after' : 'before';
+    test('Commit a word marked across a fold with the caret $side it', () {
+      final controller = createController(source);
+      addTearDown(controller.dispose);
+      controller.foldAt(0);
+      controller.value = controller.value.copyWith(
+        selection: TextSelection.collapsed(
+          offset: atEnd ? visible.length : folded.length,
+        ),
+        composing: acrossFold,
+      );
+      controller.value = TextEditingValue(
+        text: '$folded你',
+        selection: TextSelection.collapsed(
+          offset: atEnd ? folded.length + 1 : folded.length,
+        ),
+      );
 
-  const _Example(
-    this.name, {
-    required this.initialFullText,
-    required this.foldedBlocks,
-    required this.finalVisibleText,
-    required this.key,
-    required this.initialSelection,
+      expect(controller.fullText, '$block你');
+      expect(controller.code.foldedBlocks, hasLength(1));
+      controller.historyController.undo();
+      expect(controller.fullText, source);
+      controller.historyController.redo();
+      expect(controller.fullText, '$block你');
+      expect(controller.code.foldedBlocks, hasLength(1));
+    });
+  }
+
+  test('Backspace before marked text removes a blank line below a fold', () {
+    final controller = createController('$block\nword');
+    addTearDown(controller.dispose);
+    controller.foldAt(0);
+    final start = controller.text.indexOf('word');
+    controller.value = controller.value.copyWith(
+      selection: TextSelection.collapsed(offset: start),
+      composing: TextRange(start: start, end: start + 4),
+    );
+    controller.value = TextEditingValue(
+      text: visible,
+      selection: TextSelection.collapsed(offset: start - 1),
+    );
+
+    expect(controller.fullText, source);
+    expect(controller.code.foldedBlocks, hasLength(1));
   });
+
+  const selections = {
+    'caret': TextSelection.collapsed(offset: folded.length),
+    'word selected': TextSelection(
+      baseOffset: folded.length,
+      extentOffset: visible.length,
+    ),
+    'newline and word selected': TextSelection(
+      baseOffset: newline,
+      extentOffset: visible.length,
+    ),
+  };
+  for (final entry in selections.entries) {
+    test('Replacing a marked newline and word, ${entry.key}', () {
+      final controller = createController(source);
+      addTearDown(controller.dispose);
+      controller.foldAt(0);
+      controller.value = controller.value.copyWith(
+        selection: entry.value,
+        composing: acrossFold,
+      );
+      const commit = TextEditingValue(
+        text: 'void f() {你',
+        selection: TextSelection.collapsed(offset: newline + 1),
+      );
+      controller.value = commit;
+
+      final foldSelected = entry.value.start == newline;
+      expect(controller.fullText, foldSelected ? commit.text : source);
+      expect(controller.code.foldedBlocks, hasLength(foldSelected ? 0 : 1));
+    });
+  }
 }

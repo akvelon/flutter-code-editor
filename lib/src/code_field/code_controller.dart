@@ -318,6 +318,11 @@ class CodeController extends TextEditingController {
 
   KeyEventResult onKey(KeyEvent event) {
     if (hasActiveComposition) {
+      // Leave Tab and Shift+Tab to the IME, bypassing both editor shortcuts
+      // and focus traversal even before the next widget rebuild.
+      if (event.logicalKey == LogicalKeyboardKey.tab) {
+        return KeyEventResult.skipRemainingHandlers;
+      }
       return KeyEventResult.ignored;
     }
 
@@ -498,7 +503,10 @@ class CodeController extends TextEditingController {
     }
 
     if (hasTextChanged) {
-      final editResult = _getEditResultNotBreakingReadOnly(newValue);
+      final editResult = _getEditResultIfAllowed(
+        newValue,
+        isCompositionEdit: isCompositionEdit,
+      );
 
       if (editResult == null) {
         return;
@@ -827,22 +835,36 @@ class CodeController extends TextEditingController {
         );
   }
 
-  CodeEditResult? _getEditResultNotBreakingReadOnly(TextEditingValue newValue) {
+  CodeEditResult? _getEditResultIfAllowed(
+    TextEditingValue newValue, {
+    required bool isCompositionEdit,
+  }) {
     if (readOnly) {
       return null;
     }
 
-    // The IME replaces its marked text even when the caret is at the end.
-    final replaced = value.composing;
-    final oldSelection = hasActiveComposition && value.isComposingRangeValid
-        ? TextSelection(baseOffset: replaced.start, extentOffset: replaced.end)
-        : value.selection;
-    final editResult = _code.getEditResult(oldSelection, newValue);
-    if (!_code.isReadOnlyInLineRange(editResult.linesChanged)) {
-      return editResult;
+    final editResult = _code.getEditResult(value.selection, newValue);
+    final lines = editResult.linesChanged;
+    if (_code.isReadOnlyInLineRange(lines)) {
+      return null;
     }
 
-    return null;
+    // An IME can replace several characters including the newline at a fold.
+    // Marking that range alone doesn't select the hidden lines for removal.
+    if (isCompositionEdit && _code.foldedBlocks.isNotEmpty) {
+      final selected = _code.hiddenRanges.recoverSelection(selection);
+      for (final block in _code.foldedBlocks) {
+        if (lines.start > block.firstLine || lines.end < block.lastLine) {
+          continue;
+        }
+        final hidden = _code.foldableBlockToHiddenRange(block);
+        if (selected.start > hidden.start || selected.end < hidden.end) {
+          return null;
+        }
+      }
+    }
+
+    return editResult;
   }
 
   void _updateCodeIfChanged(String text) {

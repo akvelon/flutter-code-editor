@@ -12,7 +12,6 @@ import '../sizes.dart';
 import '../wip/autocomplete/popup.dart';
 import 'actions/comment_uncomment.dart';
 import 'actions/enter_key.dart';
-import 'actions/indent.dart';
 import 'actions/outdent.dart';
 import 'actions/search.dart';
 import 'actions/tab.dart';
@@ -71,10 +70,10 @@ final _shortcuts = <ShortcutActivator, Intent>{
     LogicalKeyboardKey.keyZ,
   ): const RedoTextIntent(SelectionChangedCause.keyboard),
 
-  // Indent
+  // Tab
   LogicalKeySet(
     LogicalKeyboardKey.tab,
-  ): const IndentIntent(),
+  ): const TabKeyIntent(),
 
   // Outdent
   LogicalKeySet(
@@ -417,9 +416,6 @@ class _CodeFieldState extends State<CodeField> {
         LogicalKeySet(
           LogicalKeyboardKey.enter,
         ): const EnterKeyIntent(),
-        LogicalKeySet(
-          LogicalKeyboardKey.tab,
-        ): const TabKeyIntent(),
       },
     };
 

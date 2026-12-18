@@ -228,14 +228,22 @@ extension TextEditingValueExtension on TextEditingValue {
     final oldUnselectedLength = oldBefore.length + oldAfter.length;
 
     if (text.length < oldUnselectedLength) {
-      if (text.startsWith(oldBefore) && selection == oldValue.selection) {
+      // A shorter IME replacement can move the caret just like a deletion.
+      // Both sides must match, otherwise let the text diff find the change.
+      if (!oldValue.selection.isCollapsed || !selection.isCollapsed) {
+        return EditType.other;
+      }
+
+      if (selection == oldValue.selection &&
+          text.startsWith(oldBefore) &&
+          oldAfter.endsWith(afterSelection)) {
         return EditType.deleteAfterCollapsedSelection;
       }
 
-      if (text.endsWith(oldAfter) &&
-          selection.isCollapsed &&
-          selection.start ==
-              text.length - oldValue.text.length + oldValue.selection.start) {
+      if (selection.start ==
+              text.length - oldValue.text.length + oldValue.selection.start &&
+          text.endsWith(oldAfter) &&
+          oldBefore.startsWith(beforeSelection)) {
         return EditType.backspaceBeforeCollapsedSelection;
       }
 
