@@ -46,6 +46,20 @@ class CodeHistoryController {
     _push();
   }
 
+  // Keep the preedit out of the undo stack. A fold or a programmatic text
+  // change may have updated the document since the last history record.
+  void beginComposition() {
+    lastCode = codeController.code;
+    lastSelection = codeController.selection;
+  }
+
+  void endComposition(Code code, TextSelection selection) {
+    if (code.text != lastCode.text) {
+      _dropRedoIfAny();
+      _pushBeforeAndAfter(code, selection);
+    }
+  }
+
   void beforeCodeControllerValueChanged({
     required Code code,
     required TextSelection selection,
@@ -67,10 +81,7 @@ class CodeHistoryController {
 
     switch (action) {
       case HistoryControllerAction.newEntriesBeforeAndAfterEdit:
-        _push();
-        lastCode = code;
-        lastSelection = selection;
-        _push();
+        _pushBeforeAndAfter(code, selection);
         break;
 
       case HistoryControllerAction.newEntryAfterEdit:
@@ -85,6 +96,13 @@ class CodeHistoryController {
         lastSelection = selection;
         break;
     }
+  }
+
+  void _pushBeforeAndAfter(Code code, TextSelection selection) {
+    _push();
+    lastCode = code;
+    lastSelection = selection;
+    _push();
   }
 
   HistoryControllerAction _getAction({
