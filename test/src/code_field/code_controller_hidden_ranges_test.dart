@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:highlight/languages/java.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../common/create_app.dart';
 import '../common/text_editing_value.dart';
@@ -117,7 +117,7 @@ class MyClass {
         await wt.sendKeyEvent(LogicalKeyboardKey.arrowUp);
         await wt.sendKeyUpEvent(LogicalKeyboardKey.alt);
 
-        for (int i = 37; --i >= 0;) {
+        for (var i = 37; --i >= 0;) {
           await wt.sendKeyEvent(LogicalKeyboardKey.arrowRight);
         }
 
