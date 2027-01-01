@@ -541,7 +541,13 @@ class CodeController extends TextEditingController {
       if (newValue.composing.isCollapsed) {
         historyController.endComposition(_code, newValue.selection);
       }
+      _dismissSuggestions();
       super.value = newValue;
+
+      // A commit can clear just the composing range without changing text.
+      if (wasComposing && newValue.composing.isCollapsed) {
+        _refreshAutocomplete();
+      }
       return;
     }
 
@@ -554,15 +560,14 @@ class CodeController extends TextEditingController {
     super.value = newValue;
 
     if (hasTextChanged) {
-      autocompleter.blacklist = [newValue.wordAtCursor ?? ''];
-      autocompleter.setText(this, text);
-      unawaited(generateSuggestions());
+      _refreshAutocomplete();
     } else if (hasSelectionChanged) {
       popupController.hide();
     }
   }
 
   void applyHistoryRecord(CodeHistoryRecord record) {
+    _dismissSuggestions();
     _code = record.code.foldedAs(_code);
     final fullSelection =
         record.code.hiddenRanges.recoverSelection(record.selection);
@@ -896,8 +901,24 @@ class CodeController extends TextEditingController {
     return text;
   }
 
+  void _refreshAutocomplete() {
+    autocompleter.setText(this, text);
+    if (!selection.isValid || selection.end > text.length) {
+      popupController.hide();
+      return;
+    }
+
+    autocompleter.blacklist = [value.wordAtCursor ?? ''];
+    unawaited(generateSuggestions());
+  }
+
   Future<void> generateSuggestions() async {
-    final prefix = value.wordToCursor;
+    if (hasActiveComposition) {
+      return;
+    }
+
+    final requestValue = value;
+    final prefix = requestValue.wordToCursor;
     if (prefix == null) {
       popupController.hide();
       return;
@@ -905,6 +926,11 @@ class CodeController extends TextEditingController {
 
     final suggestions =
         (await autocompleter.getSuggestions(prefix)).toList(growable: false);
+
+    // The IME may have started or committed while suggestions were pending.
+    if (_disposed || value != requestValue) {
+      return;
+    }
 
     if (suggestions.isNotEmpty) {
       popupController.show(suggestions);
@@ -1057,7 +1083,7 @@ class CodeController extends TextEditingController {
   }
 
   void _dismissSuggestions() {
-    if (popupController.enabled) {
+    if (popupController.shouldShow) {
       popupController.hide();
     }
   }
